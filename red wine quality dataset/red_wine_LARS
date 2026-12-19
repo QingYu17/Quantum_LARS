@@ -1,1 +1,208 @@
+import matplotlib
+matplotlib.use('TkAgg')
+import numpy as np
+import matplotlib.pyplot as plt
+import pandas as pd
+from sklearn.preprocessing import normalize
 
+# ===================== 1. Load the red wine dataset =====================
+url_red = "https://archive.ics.uci.edu/ml/machine-learning-databases/wine-quality/winequality-red.csv"
+df = pd.read_csv(url_red, sep=';')
+
+X_initial = df.drop('quality', axis=1).values
+y_initial = df['quality'].values
+
+feature_names = [
+    "fixed acidity", "volatile acidity", "citric acid", "residual sugar",
+    "chlorides", "free sulfur dioxide", "total sulfur dioxide",
+    "density", "pH", "sulphates", "alcohol"
+]
+
+n_samples, n_features = X_initial.shape
+
+print("===== Information of the red wine dataset =====")
+print(f"Number of samples: {n_samples}, Number of features: {n_features}")
+print(f"Feature names: {feature_names}\n")
+
+
+print("【1】Column-wise mean of X")
+print(np.mean(X_initial, axis=0))
+print("\n【2】 Column-wise norm of X")
+print(np.linalg.norm(X_initial, axis=0))
+print("\n【3】Mean of y")
+print(np.mean(y_initial))
+# ===================== Data Preprocessing =====================
+y_mean = np.mean(y_initial)
+y_centered = y_initial - y_mean
+
+# L2 normalization to unit vectors
+X_mean = np.mean(X_initial, axis=0)
+X_centered = X_initial - X_mean
+X_norm = normalize(X_centered, norm='l2', axis=0)
+
+
+print("【1】Column-wise mean of X after centering and normalization (should be ≈ 0)")
+print(np.mean(X_norm, axis=0))
+print("\n【2】Column-wise norm of X after centering and normalization (L2 norm, should be = 1)")
+print(np.linalg.norm(X_norm, axis=0))
+print("\n【3】Mean of y after centering (should be ≈ 0)")
+print(np.mean(y_centered))
+# ===================== LARS Initialization =====================
+mu = np.zeros_like(y_centered)
+beta = np.zeros(n_features)
+active_set = []
+gamma_history = []
+beta_path = [beta.copy()]
+tol = 1e-10
+max_iter = min(n_samples - 1, n_features)
+
+print("===== Start full iteration of classical LARS (detailed process output)=====\n")
+
+# ===================== Core LARS iteration =====================
+for iter_idx in range(max_iter):
+    print(f"==================== Iteration {iter_idx+1}  ====================")
+
+    # 1. Compute correlation c
+    c = X_norm.T @ (y_centered - mu)
+    non_active = [j for j in range(n_features) if j not in active_set]
+
+    print("Correlation vector c:")
+    for j in range(n_features):
+        print(f"  {feature_names[j]:<18}: {c[j]:>10.6f}   |c|: {abs(c[j]):>10.6f}")
+
+    if not non_active:
+        print("All features have been added to the active set, terminate")
+        break
+
+    # 2. Classical maximum search
+    abs_vals = np.abs(c[non_active])
+    Ĉ = np.max(abs_vals)
+    new_active = [non_active[i] for i, v in enumerate(abs_vals) if abs(v - Ĉ) < tol]
+    print(f"\nMaximum absolute correlation Ĉ = {Ĉ:.6f}")
+    print(f"Features added in this iteration: {[feature_names[j] for j in new_active]}")
+
+    # 3. Update active set
+    active_set_new = sorted(list(set(active_set + new_active)))
+    non_active_for_gamma = [j for j in non_active if j not in new_active]
+
+    print(f"New active set: {[feature_names[j] for j in active_set_new]}")
+    print(f"Inactive set for computing γ: {[feature_names[j] for j in non_active_for_gamma]}")
+
+    # 4. Sign s
+    s = np.sign(c[active_set_new])
+    print(f"Sign vector s: {s}")
+
+    # 5. Compute equiangular direction
+    X_active = X_norm[:, active_set_new] * s.reshape(1, -1)
+    G = X_active.T @ X_active
+
+    if len(active_set_new) > 1:
+        G += 1e-8 * np.eye(G.shape[0])
+
+    ones = np.ones(len(active_set_new))
+    G_inv = np.linalg.inv(G)
+    A = 1.0 / np.sqrt(ones @ G_inv @ ones)
+    w = A * G_inv @ ones
+    u = X_active @ w
+    a = X_norm.T @ u
+
+    print(f"Equiangular factor A = {A:.6f}")
+    print(f"Inner product vector a = {a.round(6)}")
+
+    # 6. Compute all candidate γ values
+    gamma_candidates = []
+    print("\n--- Calculation of γ1, γ2 for all inactive features ---")
+    for j in non_active_for_gamma:
+        cj = c[j]
+        aj = a[j]
+
+        cand1 = (Ĉ - cj) / (A - aj) if abs(A - aj) > tol else np.inf
+        cand2 = (Ĉ + cj) / (A + aj) if abs(A + aj) > tol else np.inf
+
+        valid = []
+        if cand1 > tol: valid.append(cand1)
+        if cand2 > tol: valid.append(cand2)
+        gamma_candidates.extend(valid)
+
+        print(f" {feature_names[j]:<18}: γ1={cand1:>10.6f}   γ2={cand2:>10.6f}")
+
+    # Select the minimum γ
+    if gamma_candidates:
+        gamma = min(gamma_candidates)
+        print(f"\nValid γ candidates: {[round(g, 4) for g in gamma_candidates]}")
+    else:
+        gamma = Ĉ / A
+
+    print(f"Final step size γ = {gamma:.6f}")
+
+    # 7. Update mu and beta
+    mu += gamma * u
+    beta_update = gamma * s * w
+
+    if iter_idx == 0:
+        beta[active_set_new] = beta_update
+    else:
+        beta[active_set_new] += beta_update
+
+    active_set = active_set_new.copy()
+    beta_path.append(beta.copy())
+    r = y_centered - mu
+    rss = np.sum(r ** 2)
+
+    print(f"Current residual sum of squares RSS = {rss:.6f}")
+    print(f"Current coefficients β: {beta.round(6)}\n")
+
+    gamma_history.append({
+        "iter": iter_idx + 1,
+        "added": [feature_names[j] for j in new_active],
+        "gamma": gamma,
+        "beta": beta.copy()
+    })
+
+# ===================== Iteration Summary =====================
+print("\n===== Summary of γ for all LARS iterations =====")
+for item in gamma_history:
+    print(f"Iteration {item['iter']:2d} | Added {item['added'][0]:<18} | γ = {item['gamma']:8.6f}")
+
+# ===================== Plot Coefficient Path =====================
+beta_path = np.array(beta_path)
+l1_norm = np.sum(np.abs(beta_path), axis=1)
+n_features = beta_path.shape[1]
+
+colors = list(plt.cm.tab20(np.linspace(0, 1, n_features)))
+colors[10] = '#FFD700'
+
+plt.figure(figsize=(12, 6))
+for idx, name in enumerate(feature_names):
+    coefs = beta_path[:, idx]
+
+    # Find the first activation point
+    activate_l1 = None
+    for i in range(1, len(coefs)):
+        if np.isclose(coefs[i - 1], 0, atol=1e-10) and not np.isclose(coefs[i], 0, atol=1e-10):
+            activate_l1 = l1_norm[i - 1]
+            break
+
+    # Plot with fixed color assignment
+    plt.plot(l1_norm, beta_path[:, idx], label=name, color=colors[idx], linewidth=2)
+
+    # Dots with the same color
+    if activate_l1 is not None:
+        plt.scatter(
+            activate_l1, 0,
+            color=colors[idx],
+            s=60,
+            marker='o',
+            zorder=10
+        )
+
+plt.xlabel(r'$\sum | \hat{\beta}_j | \rightarrow$', fontsize=12)
+plt.ylabel(r'$\hat{\beta}_j$', fontsize=12)
+plt.legend(fontsize=9)
+plt.grid(alpha=0.3)
+plt.tight_layout()
+plt.show()
+# ===================== Final MSE =====================
+y_pred = X_initial @ beta + y_mean
+mse = np.mean((y_initial - y_pred) ** 2)
+print(f"\nFinal model MSE = {mse:.2f}")
