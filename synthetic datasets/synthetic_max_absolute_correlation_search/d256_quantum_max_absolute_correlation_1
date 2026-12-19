@@ -1,0 +1,488 @@
+import numpy as np
+import matplotlib
+matplotlib.use("TkAgg")
+import matplotlib.pyplot as plt
+from qiskit import QuantumCircuit
+from qiskit_aer import AerSimulator
+import random
+import math
+from collections import Counter
+
+random.seed(42)
+aer_seed_rng = random.Random(42)
+# ===================== d=256 Synthetic Dataset(1) =====================
+data = {
+    0: 0.75,
+    1: 0.00,
+    2: 0.75,
+    3: 0.25,
+    4: 0.00,
+    5: 0.25,
+    6: 0.75,
+    7: 0.00,
+    8: 1.25,
+    9: 0.50,
+    10: 0.50,
+    11: 0.25,
+    12: 0.50,
+    13: 0.50,
+    14: 0.25,
+    15: 1.50,
+    16: 0.75,
+    17: 0.75,
+    18: 0.25,
+    19: 0.50,
+    20: 0.50,
+    21: 0.75,
+    22: 0.25,
+    23: 0.75,
+    24: 0.00,
+    25: 0.00,
+    26: 0.25,
+    27: 1.00,
+    28: 1.00,
+    29: 1.25,
+    30: 0.50,
+    31: 0.00,
+    32: 0.25,
+    33: 0.50,
+    34: 0.75,
+    35: 0.75,
+    36: 0.25,
+    37: 0.25,
+    38: 0.75,
+    39: 1.00,
+    40: 1.25,
+    41: 0.50,
+    42: 0.50,
+    43: 0.50,
+    44: 0.25,
+    45: 0.25,
+    46: 0.25,
+    47: 0.50,
+    48: 0.75,
+    49: 0.00,
+    50: 0.00,
+    51: 0.00,
+    52: 0.00,
+    53: 0.25,
+    54: 1.00,
+    55: 0.50,
+    56: 0.50,
+    57: 0.50,
+    58: 1.00,
+    59: 1.25,
+    60: 0.25,
+    61: 0.25,
+    62: 0.75,
+    63: 0.75,
+    64: 0.00,
+    65: 0.50,
+    66: 0.25,
+    67: 0.50,
+    68: 0.75,
+    69: 0.25,
+    70: 1.50,
+    71: 0.25,
+    72: 0.75,
+    73: 0.25,
+    74: 0.00,
+    75: 0.00,
+    76: 0.75,
+    77: 0.75,
+    78: 0.50,
+    79: 1.00,
+    80: 1.00,
+    81: 0.50,
+    82: 0.50,
+    83: 0.00,
+    84: 0.00,
+    85: 0.75,
+    86: 0.75,
+    87: 0.50,
+    88: 0.75,
+    89: 0.75,
+    90: 1.00,
+    91: 0.25,
+    92: 0.50,
+    93: 2.00,
+    94: 1.50,
+    95: 0.50,
+    96: 0.25,
+    97: 1.00,
+    98: 0.25,
+    99: 1.00,
+    100: 0.25,
+    101: 0.75,
+    102: 0.25,
+    103: 0.50,
+    104: 1.00,
+    105: 0.00,
+    106: 0.25,
+    107: 0.50,
+    108: 0.25,
+    109: 0.50,
+    110: 1.25,
+    111: 0.50,
+    112: 0.00,
+    113: 1.75,
+    114: 0.25,
+    115: 0.25,
+    116: 0.50,
+    117: 0.00,
+    118: 0.25,
+    119: 1.25,
+    120: 0.25,
+    121: 0.75,
+    122: 0.25,
+    123: 1.00,
+    124: 1.00,
+    125: 0.75,
+    126: 0.50,
+    127: 1.75,
+    128: 1.00,
+    129: 0.50,
+    130: 1.00,
+    131: 0.25,
+    132: 1.75,
+    133: 0.25,
+    134: 0.25,
+    135: 0.25,
+    136: 0.75,
+    137: 0.50,
+    138: 0.50,
+    139: 1.00,
+    140: 0.75,
+    141: 0.25,
+    142: 2.50, # True maximum value
+    143: 0.75,
+    144: 0.25,
+    145: 0.25,
+    146: 0.25,
+    147: 0.50,
+    148: 0.75,
+    149: 0.75,
+    150: 0.75,
+    151: 0.25,
+    152: 0.50,
+    153: 0.00,
+    154: 0.75,
+    155: 1.00,
+    156: 0.50,
+    157: 0.75,
+    158: 0.25,
+    159: 0.00,
+    160: 0.25,
+    161: 0.00,
+    162: 0.25,
+    163: 0.50,
+    164: 0.00,
+    165: 0.25,
+    166: 1.25,
+    167: 0.25,
+    168: 1.25,
+    169: 0.50,
+    170: 0.00,
+    171: 1.00,
+    172: 1.50,
+    173: 1.50,
+    174: 0.00,
+    175: 0.00,
+    176: 0.25,
+    177: 0.75,
+    178: 0.25,
+    179: 1.00,
+    180: 1.75,
+    181: 0.50,
+    182: 0.25,
+    183: 0.25,
+    184: 0.50,
+    185: 0.50,
+    186: 0.00,
+    187: 0.25,
+    188: 0.25,
+    189: 0.25,
+    190: 0.25,
+    191: 0.25,
+    192: 0.75,
+    193: 0.50,
+    194: 1.50,
+    195: 0.75,
+    196: 0.75,
+    197: 0.75,
+    198: 0.25,
+    199: 1.75,
+    200: 0.75,
+    201: 0.25,
+    202: 0.00,
+    203: 1.50,
+    204: 1.50,
+    205: 0.25,
+    206: 0.75,
+    207: 0.25,
+    208: 0.50,
+    209: 0.50,
+    210: 1.00,
+    211: 1.00,
+    212: 0.75,
+    213: 0.50,
+    214: 0.75,
+    215: 0.25,
+    216: 0.00,
+    217: 1.00,
+    218: 0.25,
+    219: 1.50,
+    220: 0.75,
+    221: 0.00,
+    222: 0.25,
+    223: 1.00,
+    224: 0.50,
+    225: 0.00,
+    226: 0.00,
+    227: 1.50,
+    228: 0.50,
+    229: 2.25,
+    230: 0.75,
+    231: 1.00,
+    232: 1.00,
+    233: 1.75,
+    234: 0.50,
+    235: 0.50,
+    236: 1.25,
+    237: 0.50,
+    238: 0.50,
+    239: 0.25,
+    240: 0.00,
+    241: 0.00,
+    242: 0.25,
+    243: 0.25,
+    244: 0.75,
+    245: 1.50,
+    246: 0.75,
+    247: 1.75,
+    248: 0.75,
+    249: 0.50,
+    250: 0.50,
+    251: 1.50,
+    252: 0.00,
+    253: 0.00,
+    254: 1.50,
+    255: 0.50 # (data for the first iteration)
+}
+
+# Quantum full data: 0~255, fill empty positions with 0
+full_data = {i: 0 for i in range(256)}
+for idx in data:
+    full_data[idx] = int(data[idx] * 4)
+
+d = len(data)  # Number of real data points
+n = 8  # Number of bits for index
+N = 2 ** n  # N = 2^8 = 256
+TRUE_MAX_IDX = 142
+TRUE_MAX_VAL = 2.50
+
+# ===================== Registers =====================
+reg_j = [0, 1, 2, 3, 4, 5, 6, 7]
+reg_c = [8, 9, 10, 11]
+reg_h = [12, 13, 14, 15]
+reg_tmp = [16, 17, 18, 19]
+reg_flag = 20
+total_qubits = 21
+
+
+# ===================== Quantum operator =====================
+def Uc(qc, data_dict):
+    n_idx = 8
+    n_val = 4
+    for idx, val in data_dict.items():
+        idx_bin = format(idx, '08b')
+        val_bin = format(val, '04b')
+        x_bits = []
+        controls = []
+        for i in range(n_idx):
+            j_q = reg_j[i]
+            if idx_bin[i] == '0':
+                qc.x(j_q)
+                x_bits.append(j_q)
+            controls.append(j_q)
+        for bit in range(n_val):
+            if val_bin[bit] == '1':
+                qc.mcx(controls, reg_c[bit])
+        for q in x_bits:
+            qc.x(q)
+
+
+def W(qc, h_val):
+    h_bin = format(h_val, '04b')
+    for i in range(4):
+        if h_bin[i] == '1':
+            qc.x(reg_h[i])
+
+
+def P(qc):
+    qc.x(reg_h)
+    qc.cx(reg_tmp[0], reg_tmp[3])
+    qc.ccx(reg_c[0], reg_h[0], reg_tmp[0])
+    qc.cx(reg_c[0], reg_h[0])
+    qc.ccx(reg_h[0], reg_tmp[1], reg_tmp[0])
+    qc.ccx(reg_c[1], reg_h[1], reg_tmp[1])
+    qc.cx(reg_c[1], reg_h[1])
+    qc.ccx(reg_h[1], reg_tmp[2], reg_tmp[1])
+    qc.ccx(reg_c[2], reg_h[2], reg_tmp[2])
+    qc.cx(reg_c[2], reg_h[2])
+    qc.mcx([reg_c[3], reg_h[2], reg_h[3]], reg_tmp[2])
+    qc.ccx(reg_h[1], reg_tmp[2], reg_tmp[1])
+    qc.ccx(reg_h[0], reg_tmp[1], reg_tmp[0])
+    qc.cx(reg_tmp[0], reg_tmp[3])
+
+
+def PDAG(qc):
+    qc.cx(reg_tmp[0], reg_tmp[3])
+    qc.ccx(reg_h[0], reg_tmp[1], reg_tmp[0])
+    qc.ccx(reg_h[1], reg_tmp[2], reg_tmp[1])
+    qc.mcx([reg_c[3], reg_h[2], reg_h[3]], reg_tmp[2])
+    qc.cx(reg_c[2], reg_h[2])
+    qc.ccx(reg_c[2], reg_h[2], reg_tmp[2])
+    qc.ccx(reg_h[1], reg_tmp[2], reg_tmp[1])
+    qc.cx(reg_c[1], reg_h[1])
+    qc.ccx(reg_c[1], reg_h[1], reg_tmp[1])
+    qc.ccx(reg_h[0], reg_tmp[1], reg_tmp[0])
+    qc.cx(reg_c[0], reg_h[0])
+    qc.ccx(reg_c[0], reg_h[0], reg_tmp[0])
+    qc.cx(reg_tmp[0], reg_tmp[3])
+    qc.x(reg_h)
+
+
+def diffusion(qc):
+    qc.h(reg_j)
+    qc.x(reg_j)
+    qc.h(reg_j[-1])
+    qc.mcx(reg_j[:-1], reg_j[-1])
+    qc.h(reg_j[-1])
+    qc.x(reg_j)
+    qc.h(reg_j)
+
+
+def grover_iteration(qc, h_val, data_dict):
+    Uc(qc, data_dict)
+    W(qc, h_val)
+    P(qc)
+    qc.cx(reg_tmp[3], reg_flag)
+    PDAG(qc)
+    W(qc, h_val)
+    Uc(qc, data_dict)
+    diffusion(qc)
+
+
+# ===================== Single complete quantum maximum search =====================
+def run_one_quantum_max_search():
+    current_h_idx = random.randrange(N)
+    current_h_val = full_data[current_h_idx]
+
+    T = 40 * math.sqrt(N)
+    T_prime = 0
+
+    lamda = 8/7
+    sqrtN = math.sqrt(N)
+
+    # ===================== Outer loop: update threshold =====================
+    while T_prime < T:
+
+        # ===================== [Key] For each new threshold, QESA must reset t = 1 =====================
+        t = 1
+        found = False
+
+        # ===================== QESA inner loop: only search for values greater than the current threshold =====================
+        while True:
+            upper = min(lamda ** (t-1), sqrtN)
+            k = random.randrange(math.ceil(upper))
+
+            T_prime += k
+
+            # --------------------- Quantum circuit ---------------------
+            qc = QuantumCircuit(total_qubits, 8)
+            qc.h(reg_j)
+            qc.x(reg_flag)
+            qc.h(reg_flag)
+
+            for _ in range(k):
+                grover_iteration(qc, current_h_val, full_data)
+
+            qc.measure(reg_j, [0, 1, 2, 3, 4, 5, 6, 7])
+            sim = AerSimulator()
+            res = sim.run(qc, shots=1, seed_simulator=aer_seed_rng.randrange(2**32)).result()
+            counts = res.get_counts()
+
+            proc = {}
+            for kb, v in counts.items():
+                idx = int(kb[::-1], 2)
+                if 0 <= idx < N:
+                    proc[idx] = proc.get(idx, 0) + v
+            h_prime_idx = max(proc, key=proc.get)
+            h_prime_val = full_data[h_prime_idx]
+
+            # --------------------- Found a larger value → update threshold → exit QESA → reset t = 1 in the next round ---------------------
+            if h_prime_val > current_h_val:
+                current_h_idx = h_prime_idx
+                current_h_val = h_prime_val
+                found = True
+                break  # Exit QESA, return to outer loop → t will be reset to 1 next time
+
+            # --------------------- Not found → expand the interval in QESA ---------------------
+            t += 1
+
+            if T_prime >= T:
+                found = False
+                break
+        # ===================== Terminate the whole algorithm if no target is found =====================
+        if not found:
+            break
+
+    return current_h_idx, current_h_val, T_prime
+
+
+# ===================== Run 200 experiments =====================
+NUM_RUNS = 200
+results = []
+correct = 0
+
+print(f"Running {NUM_RUNS} trials of quantum maximum search...")
+
+for i in range(NUM_RUNS):
+    idx, val, grover_total = run_one_quantum_max_search()
+    print(f"Search {i + 1} ：returned index {idx}, total Grover iterations {grover_total}")
+    results.append(idx)
+    if idx == TRUE_MAX_IDX:
+        correct += 1
+    if (i + 1) % 50 == 0:
+        print(f"Completed {i + 1}/{NUM_RUNS} trials")
+
+accuracy = correct / NUM_RUNS * 100
+
+# ===================== Output results =====================
+print("\n======================================")
+print(f"True maximum index：{TRUE_MAX_IDX}, value：{TRUE_MAX_VAL}")
+print(f"Successfully found in {correct} out of {NUM_RUNS} trials")
+print(f"Accuracy：{accuracy:.2f}%")
+print("======================================")
+
+# ===================== Plot histogram =====================
+counter = Counter(results)
+indices = list(range(N))
+counts = [counter.get(i, 0) for i in indices]
+
+plt.figure(figsize=(10, 5))
+colors = ['red' if i == TRUE_MAX_IDX else 'skyblue' for i in indices]
+plt.bar(indices, counts, color=colors, edgecolor='black')
+plt.xlabel("Independent variable index")
+plt.ylabel("Counts")
+plt.xticks(range(0, N, 6))
+plt.grid(axis='y', alpha=0.3)
+plt.show()
+
+print("【Index - occurrence】table：")
+counter = Counter(results)
+for idx in sorted(counter.keys()):
+    print(f"Index {idx:2d} : {counter[idx]} times")
+
+print("\n【Occurrences of the true maximum index", TRUE_MAX_IDX, "】:", counter.get(TRUE_MAX_IDX, 0))
