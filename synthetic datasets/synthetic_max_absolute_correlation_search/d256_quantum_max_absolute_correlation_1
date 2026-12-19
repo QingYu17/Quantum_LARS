@@ -10,7 +10,7 @@ from collections import Counter
 
 random.seed(42)
 aer_seed_rng = random.Random(42)
-# ===================== d=256 Synthetic Dataset(1) =====================
+# ===================== d=256 Maximum Absolute Correlation Dataset(1) =====================
 data = {
     0: 0.75,
     1: 0.00,
