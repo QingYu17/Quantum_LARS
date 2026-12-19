@@ -1,0 +1,335 @@
+import numpy as np
+import matplotlib
+matplotlib.use("TkAgg")
+import matplotlib.pyplot as plt
+from qiskit import QuantumCircuit
+from qiskit_aer import AerSimulator
+import random
+import math
+from collections import Counter
+
+random.seed(42)
+aer_seed_rng = random.Random(42)
+# ===================== d=64 Minimum Positive Step Dataset(1) =====================
+data = {
+0: 1.75, 1: 2.50,
+2: 1.00, 3: 3.25,
+4: 3.00, 5: 0.75,
+6: 2.50, 7: 1.75,
+8: 2.00, 9: 2.00,
+10: 2.25, 11: 2.00,
+12: 2.50, 13: 1.75,
+14: 2.50, 15: 1.75,
+16: 2.25, 17: 1.75,
+18: 1.50, 19: 2.75,
+20: 1.25, 21: 3.00,
+22: 1.75, 23: 2.50,
+24: 2.75, 25: 1.25,
+26: 3.75, 27: 0.75,
+28: 0.75, 29: 3.50,
+30: 2.00, 31: 2.25,
+32: 0.50, 33: 3.50,
+34: 2.50, 35: 1.50,
+36: 2.75, 37: 1.50,
+38: 3.00, 39: 1.25,
+40: 1.75, 41: 2.50,
+42: 0.50, 43: 3.50,
+44: 1.50, 45: 2.75,
+46: 1.75, 47: 2.50,
+48: 2.00, 49: 2.25,
+50: 2.25, 51: 1.75,
+52: 2.50, 53: 1.50,
+54: 2.75, 55: 1.25,
+56: 1.50, 57: 2.75,
+60: 2.00, 61: 2.25,
+62: 2.75, 63: 1.50,
+64: 2.00, 65: 2.25,
+66: 1.75, 67: 2.50,
+68: 2.50, 69: 1.75,
+70: 1.75, 71: 2.50,
+72: 2.00, 73: 2.25,
+74: 2.25, 75: 2.00,
+76: 2.25, 77: 2.00,
+78: 3.25, 79: 1.25,
+80: 2.00, 81: 2.00,
+82: 2.75, 83: 1.25,
+84: 3.25, 85: 1.00,
+86: 0.75, 87: 3.50,
+88: 1.25, 89: 2.75,
+90: 3.50, 91: 1.00,
+92: 1.75, 93: 2.25,
+94: 2.00, 95: 2.25,
+96: 2.50, 97: 1.75,
+98: 1.25, 99: 3.00,
+100: 2.00, 101: 2.00,
+102: 2.00, 103: 2.00,
+104: 3.50, 105: 0.75,
+106: 1.50, 107: 2.75,
+108: 2.25, 109: 2.00,
+110: 0.25, 111: 3.75,
+112: 2.00, 113: 2.00,
+114: 2.25, 115: 2.00,
+116: 1.25, 117: 3.00,
+118: 1.25, 119: 2.75,
+120: 2.50, 121: 1.50,
+122: 3.25, 123: 1.25,
+124: 3.50, 125: 0.75,
+126: 2.25, 127: 1.75 # (data for the first iteration)
+}
+
+n = 7                   # Number of index bits
+N = 2 ** n
+d = len(data)
+
+full_data = {}
+for idx in range(N):
+    if idx in data:
+        num = int(round(data[idx] * 4))
+        # Positive numbers: sign bit 0 + 4-bit original code
+        if num >= 0:
+            bin_val = format(num, '04b')  # 4-bit original code
+            full_data[idx] = '0' + bin_val  # 5 bits：0+xxxx
+        # Negative numbers: sign bit 1 + 4-bit two's complement
+        else:
+            num_abs = abs(num)
+            bin_abs = format(num_abs, '04b')
+            # One's complement
+            inv = ''.join(['1' if c == '0' else '0' for c in bin_abs])
+            # Two's complement = one's complement + 1
+            comp = format(int(inv, 2) + 1, '04b')
+            full_data[idx] = '1' + comp  # 5 bits: 1 + two's complement
+    else:
+        full_data[idx] = '10000'
+
+TRUE_MIN_IDX = 110
+TRUE_MIN_VAL = 0.25
+
+# ===================== Registers =====================
+reg_x = [0, 1, 2, 3, 4, 5, 6]
+reg_a = [7]
+reg_b = [8]
+reg_gamma_x = [9, 10, 11, 12]
+reg_gamma_b = [13, 14, 15, 16]
+reg_tmp = [17, 18, 19, 20]
+reg_flag = 21
+# 总比特数计算
+total_qubits = 22
+
+
+# ===================== Quantum operator =====================
+def Ux(qc, data_dict):
+    n_idx = 7
+    n_val = 4  # Excluding the sign bit
+
+    for idx, val_bin in data_dict.items():
+        # idx is the index; val_bin is the encoded 5-bit binary string: 0xxxx / 10000
+        idx_bin = format(idx, '07b')
+        x_bits = []
+        controls = []
+
+        # --------------------- Controlled index：reg_x [0,1,2,3,4,5,6] ---------------------
+        for i in range(n_idx):
+            x_qubit = reg_x[i]
+            if idx_bin[i] == '0':
+                qc.x(x_qubit)
+                x_bits.append(x_qubit)
+            controls.append(x_qubit)
+
+        # --------------------- Split the 5-bit binary: sign bit a + 4 value bits ---------------------
+        sign_bit = val_bin[0]
+        num_bits = val_bin[1:5]
+
+        # --------------------- 1. Load sign bit a into reg_a[0] ---------------------
+        if sign_bit == '1':
+            qc.mcx(controls, reg_a[0])
+
+        # --------------------- 2. Load the 4 value bits into reg_gamma_x [9~12] ---------------------
+        for bit in range(n_val):
+            if num_bits[bit] == '1':
+                qc.mcx(controls, reg_gamma_x[bit])
+
+        for q in x_bits:
+            qc.x(q)
+
+
+def V(qc, b_val_bin):
+    # b_val_bin: 5-bit binary string (sign bit + 4 value bits)
+    # 1. Load the sign bit into reg_b
+    sign_bit = b_val_bin[0]
+    if sign_bit == '1':
+        qc.x(reg_b[0])
+
+    # 2. Load the 4 value bits into reg_gamma_b
+    num_bits = b_val_bin[1:5]
+    for i in range(4):
+        if num_bits[i] == '1':
+            qc.x(reg_gamma_b[i])
+
+def Controlled_Q(qc):
+    for qubit in reg_gamma_x:
+        qc.mcx([reg_a[0], reg_b[0]], qubit, ctrl_state="00")
+    qc.mcx([reg_a[0], reg_b[0], reg_tmp[0]], reg_tmp[3], ctrl_state="100")
+    qc.mcx([reg_a[0], reg_b[0], reg_gamma_x[0], reg_gamma_b[0]], reg_tmp[0], ctrl_state="1100")
+    qc.mcx([reg_a[0], reg_b[0], reg_gamma_b[0]], reg_gamma_x[0], ctrl_state="100")
+    qc.mcx([reg_a[0], reg_b[0], reg_gamma_x[0], reg_tmp[1]], reg_tmp[0], ctrl_state="1100")
+    qc.mcx([reg_a[0], reg_b[0], reg_gamma_x[1], reg_gamma_b[1]], reg_tmp[1], ctrl_state="1100")
+    qc.mcx([reg_a[0], reg_b[0], reg_gamma_b[1]], reg_gamma_x[1], ctrl_state="100")
+    qc.mcx([reg_a[0], reg_b[0], reg_gamma_x[1], reg_tmp[2]], reg_tmp[1], ctrl_state="1100")
+    qc.mcx([reg_a[0], reg_b[0], reg_gamma_x[2], reg_gamma_b[2]], reg_tmp[2], ctrl_state="1100")
+    qc.mcx([reg_a[0], reg_b[0], reg_gamma_b[2]], reg_gamma_x[2], ctrl_state="100")
+    qc.mcx([reg_a[0], reg_b[0], reg_gamma_x[2], reg_gamma_x[3], reg_gamma_b[3]], reg_tmp[2], ctrl_state="11100")
+    qc.mcx([reg_a[0], reg_b[0], reg_gamma_x[1], reg_tmp[2]], reg_tmp[1], ctrl_state="1100")
+    qc.mcx([reg_a[0], reg_b[0], reg_gamma_x[0], reg_tmp[1]], reg_tmp[0], ctrl_state="1100")
+    qc.mcx([reg_a[0], reg_b[0], reg_tmp[0]], reg_tmp[3], ctrl_state="100")
+
+def Controlled_QDAG(qc):
+    qc.mcx([reg_a[0], reg_b[0], reg_tmp[0]], reg_tmp[3], ctrl_state="100")
+    qc.mcx([reg_a[0], reg_b[0], reg_gamma_x[0], reg_tmp[1]], reg_tmp[0], ctrl_state="1100")
+    qc.mcx([reg_a[0], reg_b[0], reg_gamma_x[1], reg_tmp[2]], reg_tmp[1], ctrl_state="1100")
+    qc.mcx([reg_a[0], reg_b[0], reg_gamma_x[2], reg_gamma_x[3], reg_gamma_b[3]], reg_tmp[2], ctrl_state="11100")
+    qc.mcx([reg_a[0], reg_b[0], reg_gamma_b[2]], reg_gamma_x[2], ctrl_state="100")
+    qc.mcx([reg_a[0], reg_b[0], reg_gamma_x[2], reg_gamma_b[2]], reg_tmp[2], ctrl_state="1100")
+    qc.mcx([reg_a[0], reg_b[0], reg_gamma_x[1], reg_tmp[2]], reg_tmp[1], ctrl_state="1100")
+    qc.mcx([reg_a[0], reg_b[0], reg_gamma_b[1]], reg_gamma_x[1], ctrl_state="100")
+    qc.mcx([reg_a[0], reg_b[0], reg_gamma_x[1], reg_gamma_b[1]], reg_tmp[1], ctrl_state="1100")
+    qc.mcx([reg_a[0], reg_b[0], reg_gamma_x[0], reg_tmp[1]], reg_tmp[0], ctrl_state="1100")
+    qc.mcx([reg_a[0], reg_b[0], reg_gamma_b[0]], reg_gamma_x[0], ctrl_state="100")
+    qc.mcx([reg_a[0], reg_b[0], reg_gamma_x[0], reg_gamma_b[0]], reg_tmp[0], ctrl_state="1100")
+    qc.mcx([reg_a[0], reg_b[0], reg_tmp[0]], reg_tmp[3], ctrl_state="100")
+    for qubit in reg_gamma_x:
+        qc.mcx([reg_a[0], reg_b[0]], qubit, ctrl_state="00")
+
+
+def diffusion(qc):
+    qc.h(reg_x)
+    qc.x(reg_x)
+    qc.h(reg_x[-1])
+    qc.mcx(reg_x[:-1], reg_x[-1])
+    qc.h(reg_x[-1])
+    qc.x(reg_x)
+    qc.h(reg_x)
+
+
+def grover_iteration(qc, b_val_bin, data_dict):
+    Ux(qc, data_dict)
+    V(qc, b_val_bin)
+    Controlled_Q(qc)
+
+    # Toffoli gate in the circuit: controlled by a=0, b=1, flip tmp[3]
+    qc.ccx(reg_a[0], reg_b[0], reg_tmp[3], ctrl_state="10")
+
+    # tmp[3] controls flag; flip flag when tmp[3] = 1
+    qc.cx(reg_tmp[3], reg_flag)
+
+    qc.ccx(reg_a[0], reg_b[0], reg_tmp[3], ctrl_state="10")
+
+    Controlled_QDAG(qc)
+    V(qc, b_val_bin)
+    Ux(qc, data_dict)
+    diffusion(qc)
+
+# ===================== Single Complete Quantum Minimum Positive Value Search =====================
+def run_one_quantum_min_search():
+    current_b_idx = random.randrange(N)
+    current_b_val = full_data[current_b_idx]  # h → b
+
+    T = 40 * math.sqrt(N)
+    T_prime = 0
+
+    lamda = 8/7
+    sqrtN = math.sqrt(N)
+
+    # ===================== Outer loop: update threshold b =====================
+    while T_prime < T:
+
+        t = 1
+        found = False
+
+        # ===================== QESA Inner Loop =====================
+        while T_prime < T:
+            upper = min(lamda ** (t-1), sqrtN)
+            k = random.randrange(math.ceil(upper))
+
+            T_prime += k
+
+            qc = QuantumCircuit(total_qubits, 7)
+            qc.h(reg_x)
+            qc.x(reg_flag)
+            qc.h(reg_flag)
+
+            # Perform k Grover iterations
+            for _ in range(k):
+                grover_iteration(qc, current_b_val, full_data)
+
+            qc.measure(reg_x, [0, 1, 2, 3, 4, 5, 6])
+            sim = AerSimulator()
+            res = sim.run(qc, shots=1, seed_simulator=aer_seed_rng.randrange(2 ** 32)).result()
+            counts = res.get_counts()
+
+            proc = {}
+            for kb, v in counts.items():
+                idx = int(kb[::-1], 2)
+                if 0 <= idx < N:
+                    proc[idx] = proc.get(idx, 0) + v
+            b_prime_idx = max(proc, key=proc.get)
+            b_prime_val = full_data[b_prime_idx]
+
+            # ===================== Two Types of Decision Rules =====================
+            condition = False
+            if current_b_val[0] == '1':
+                # Case 1: threshold b is negative → find numbers ≥ 0
+                condition = (b_prime_val[0] == '0')
+            else:
+                # Case 2: threshold b ≥ 0 → find numbers ≥ 0 and smaller than b
+                condition = (b_prime_val[0] == '0') and (b_prime_val < current_b_val)
+
+            # --------------------- Condition satisfied → update threshold b ---------------------
+            if condition:
+                current_b_idx = b_prime_idx
+                current_b_val = b_prime_val
+                found = True
+                break  # Exit QESA, reset t = 1 for the next round
+
+            # --------------------- Not found → expand the interval in QESA ---------------------
+            t += 1
+
+    return current_b_idx, current_b_val, T_prime
+
+
+# ===================== Run 100 experiments =====================
+NUM_RUNS = 100
+results = []
+correct = 0
+
+print(f"Running {NUM_RUNS} trials of quantum minimum positive value search...")
+
+for i in range(NUM_RUNS):
+    idx, val, grover_total = run_one_quantum_min_search()
+    print(f"Search {i + 1} ：returned index {idx}, total Grover iterations {grover_total}")
+    results.append(idx)
+    if idx == TRUE_MIN_IDX:
+        correct += 1
+    if (i + 1) % 1 == 0:
+        print(f"Completed {i + 1}/{NUM_RUNS} trials")
+
+accuracy = correct / NUM_RUNS * 100
+
+# ===================== Output results =====================
+print("\n======================================")
+print(f"True minimum positive index:{TRUE_MIN_IDX}, value:{TRUE_MIN_VAL}")
+print(f"Successfully found in {correct} out of {NUM_RUNS} trials")
+print(f"Accuracy：{accuracy:.2f}%")
+print("======================================")
+
+# ===================== Plot histogram =====================
+counter = Counter(results)
+indices = list(range(N))
+counts = [counter.get(i, 0) for i in indices]
+plt.figure(figsize=(10, 5))
+colors = ['red' if i == TRUE_MIN_IDX else 'skyblue' for i in indices]
+plt.bar(indices, counts, color=colors, edgecolor='black')
+plt.xlabel("Independent variable index")
+plt.ylabel("Counts")
+plt.xticks(indices)
+plt.grid(axis='y', alpha=0.3)
+plt.show()
