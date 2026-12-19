@@ -1,0 +1,5 @@
+# Quantum Least Angle Regression Algorithm and Its Application
+
+**Authors: Qing Yu, Yuan-Hong Tao, Peng-Fei Ma, Shu-Hui Wu**
+
+As a variable selection algorithm, least angle regression balances prediction accuracy and model interpretability, and is suitable for sparse modeling of high-dimensional data. Nevertheless, it suffers from high computational complexity when processing large-scale high-dimensional data, which limits its practical applications. Quantum computing, leveraging quantum superposition and parallelism, provides a new approach to accelerate variable selection algorithms. Accordingly, we propose a quantum least angle regression algorithm, which uses quantum searching algorithms to optimize the maximum and minimum search process. We further describe the overall implementation flow of this search process, including data preprocessing, quantum state preparation, and concrete quantum circuit design. Experimental results on the red wine quality dataset and synthetic datasets verify the feasibility and effectiveness of the proposed algorithm.
