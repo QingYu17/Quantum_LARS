@@ -1,0 +1,535 @@
+import numpy as np
+import matplotlib
+matplotlib.use("TkAgg")
+import matplotlib.pyplot as plt
+from qiskit import QuantumCircuit
+from qiskit_aer import AerSimulator
+import random
+import math
+from collections import Counter
+
+random.seed(42)
+aer_seed_rng = random.Random(42)
+# ===================== d=256 Minimum Positive Step Dataset(1) =====================
+data = {
+    0: 1.75, 1: 3.25,
+    2: 2.50, 3: 2.75,
+    4: 3.50, 5: 1.75,
+    6: 2.25, 7: 3.00,
+    8: 2.50, 9: 2.75,
+    10: 2.75, 11: 2.25,
+    12: 1.75, 13: 3.25,
+    14: 2.50, 15: 2.50,
+    16: 4.00, 17: 1.25,
+    18: 2.25, 19: 3.00,
+    20: 3.00, 21: 2.25,
+    22: 2.50, 23: 2.75,
+    24: 2.00, 25: 3.00,
+    26: 3.00, 27: 2.00,
+    28: 2.25, 29: 2.75,
+    30: 1.00, 31: 4.00,
+    32: 3.50, 33: 1.75,
+    34: 3.25, 35: 1.75,
+    36: 3.25, 37: 2.00,
+    38: 3.00, 39: 2.25,
+    40: 2.25, 41: 3.00,
+    42: 1.75, 43: 3.25,
+    44: 2.75, 45: 2.25,
+    46: 2.00, 47: 3.25,
+    48: 2.25, 49: 2.75,
+    50: 2.50, 51: 2.75,
+    52: 2.50, 53: 2.75,
+    54: 3.25, 55: 1.75,
+    56: 1.50, 57: 3.75,
+    58: 1.25, 59: 3.75,
+    60: 2.00, 61: 3.25,
+    62: 2.50, 63: 2.50,
+    64: 2.75, 65: 2.50,
+    66: 2.00, 67: 3.00,
+    68: 3.50, 69: 1.75,
+    70: 1.75, 71: 3.50,
+    72: 3.00, 73: 2.25,
+    74: 2.75, 75: 2.25,
+    76: 3.25, 77: 1.75,
+    78: 3.50, 79: 1.50,
+    80: 1.25, 81: 4.00,
+    82: 2.25, 83: 2.75,
+    84: 2.25, 85: 3.00,
+    86: 2.25, 87: 3.00,
+    88: 2.50, 89: 2.75,
+    90: 2.50, 91: 2.75,
+    92: 3.00, 93: 2.25,
+    94: 3.00, 95: 2.00,
+    96: 3.50, 97: 1.75,
+    98: 2.50, 99: 2.50,
+    100: 2.50, 101: 2.75,
+    102: 2.50, 103: 2.75,
+    104: 2.75, 105: 2.50,
+    106: 2.00, 107: 3.00,
+    108: 1.50, 109: 3.75,
+    110: 3.25, 111: 2.00,
+    112: 3.25, 113: 1.75,
+    114: 3.25, 115: 2.00,
+    116: 3.75, 117: 1.50,
+    118: 1.25, 119: 3.75,
+    120: 2.75, 121: 2.25,
+    122: 3.00, 123: 2.25,
+    124: 1.75, 125: 3.25,
+    126: 3.25, 127: 2.00,
+    128: 2.50, 129: 2.75,
+    130: 3.00, 131: 2.25,
+    132: 2.50, 133: 2.75,
+    134: 3.00, 135: 2.00,
+    136: 3.25, 137: 1.75,
+    138: 2.50, 139: 2.50,
+    140: 1.25, 141: 4.00,
+    142: 2.75, 143: 2.25,
+    144: 1.75, 145: 3.25,
+    146: 2.25, 147: 3.00,
+    148: 2.75, 149: 2.50,
+    150: 2.50, 151: 2.50,
+    152: 3.25, 153: 1.75,
+    154: 2.00, 155: 3.00,
+    156: 2.00, 157: 3.25,
+    158: 1.75, 159: 3.25,
+    160: 1.75, 161: 3.50,
+    162: 3.25, 163: 2.00,
+    164: 3.00, 165: 2.00,
+    166: 2.50, 167: 2.50,
+    168: 2.75, 169: 2.50,
+    170: 2.00, 171: 3.25,
+    172: 1.75, 173: 3.50,
+    174: 3.00, 175: 2.00,
+    176: 1.75, 177: 3.25,
+    178: 3.50, 179: 1.75,
+    180: 3.50, 181: 1.50,
+    182: 2.25, 183: 2.75,
+    184: 2.00, 185: 3.00,
+    186: 4.50, 187: 0.50,
+    188: 4.00, 189: 1.00,
+    190: 2.25, 191: 3.00,
+    192: 2.50, 193: 2.75,
+    194: 1.50, 195: 3.75,
+    196: 2.25, 197: 3.00,
+    198: 3.50, 199: 1.50,
+    200: 2.25, 201: 2.75,
+    202: 2.00, 203: 3.25,
+    204: 2.25, 205: 2.75,
+    206: 2.25, 207: 2.75,
+    208: 1.50, 209: 3.50,
+    210: 2.75, 211: 2.50,
+    212: 3.00, 213: 2.25,
+    214: 2.25, 215: 2.75,
+    216: 2.75, 217: 2.50,
+    218: 3.25, 219: 2.00,
+    220: 1.25, 221: 3.75,
+    222: 3.00, 223: 2.00,
+    224: 2.50, 225: 2.50,
+    226: 4.50, 227: 0.75,
+    228: 2.25, 229: 2.75,
+    230: 2.25, 231: 2.75,
+    232: 2.00, 233: 3.00,
+    234: 2.50, 235: 2.50,
+    236: 2.25, 237: 2.75,
+    238: 4.00, 239: 1.25,
+    240: 3.00, 241: 2.25,
+    242: 3.00, 243: 2.00,
+    244: 2.75, 245: 2.50,
+    246: 1.50, 247: 3.50,
+    248: 3.75, 249: 1.50,
+    250: 1.75, 251: 3.25,
+    252: 3.00, 253: 2.00,
+    254: 4.00, 255: 0.75,
+    256: 3.50, 257: 1.50,
+    258: 2.00, 259: 3.25,
+    260: 3.50, 261: 1.50,
+    262: 2.75, 263: 2.25,
+    264: 1.00, 265: 4.00,
+    266: 2.75, 267: 2.25,
+    268: 3.00, 269: 2.25,
+    270: 3.25, 271: 2.00,
+    272: 1.75, 273: 3.25,
+    274: 2.00, 275: 3.00,
+    276: 3.25, 277: 2.00,
+    278: 1.50, 279: 3.50,
+    280: 1.75, 281: 3.50,
+    282: 2.00, 283: 3.00,
+    286: 3.25, 287: 1.75,
+    288: 3.00, 289: 2.25,
+    290: 3.00, 291: 2.25,
+    292: 2.75, 293: 2.25,
+    294: 2.25, 295: 3.00,
+    296: 3.75, 297: 1.50,
+    298: 3.50, 299: 1.75,
+    300: 3.25, 301: 1.75,
+    302: 2.25, 303: 3.00,
+    304: 2.00, 305: 3.00,
+    306: 2.25, 307: 3.00,
+    308: 3.50, 309: 1.75,
+    310: 3.50, 311: 1.75,
+    312: 2.00, 313: 3.25,
+    314: 2.00, 315: 3.00,
+    316: 3.00, 317: 2.25,
+    318: 2.75, 319: 2.50,
+    320: 2.50, 321: 2.75,
+    322: 2.75, 323: 2.50,
+    324: 2.75, 325: 2.25,
+    326: 3.00, 327: 2.25,
+    328: 2.50, 329: 2.50,
+    330: 2.25, 331: 2.75,
+    332: 1.50, 333: 3.75,
+    334: 2.75, 335: 2.50,
+    336: 1.25, 337: 3.75,
+    338: 3.00, 339: 2.00,
+    340: 2.50, 341: 2.50,
+    342: 1.50, 343: 3.50,
+    344: 4.00, 345: 1.00,
+    346: 1.00, 347: 4.00,
+    348: 2.75, 349: 2.25,
+    350: 2.50, 351: 2.50,
+    352: 2.75, 353: 2.50,
+    354: 1.75, 355: 3.25,
+    356: 3.25, 357: 2.00,
+    358: 3.50, 359: 1.50,
+    360: 4.25, 361: 0.75,
+    362: 2.00, 363: 3.00,
+    364: 2.25, 365: 3.00,
+    366: 2.50, 367: 2.50,
+    368: 3.25, 369: 2.00,
+    370: 3.00, 371: 2.00,
+    372: 2.50, 373: 2.50,
+    374: 2.25, 375: 2.75,
+    376: 2.50, 377: 2.50,
+    378: 2.50, 379: 2.50,
+    380: 2.50, 381: 2.50,
+    382: 2.50, 383: 2.50,
+    384: 2.00, 385: 3.00,
+    386: 2.00, 387: 3.00,
+    388: 1.00, 389: 4.00,
+    390: 3.50, 391: 1.75,
+    392: 2.00, 393: 3.00,
+    394: 1.75, 395: 3.25,
+    396: 2.50, 397: 2.50,
+    398: 0.75, 399: 4.50,
+    400: 1.75, 401: 3.25,
+    402: 2.50, 403: 2.75,
+    404: 2.50, 405: 2.50,
+    406: 1.25, 407: 4.00,
+    408: 1.00, 409: 4.25,
+    410: 2.50, 411: 2.50,
+    412: 3.25, 413: 1.75,
+    414: 2.00, 415: 3.00,
+    416: 2.75, 417: 2.25,
+    418: 2.75, 419: 2.25,
+    420: 3.25, 421: 1.75,
+    422: 1.50, 423: 3.50,
+    424: 1.75, 425: 3.25,
+    426: 2.00, 427: 3.00,
+    428: 3.25, 429: 1.75,
+    430: 2.25, 431: 2.75,
+    432: 2.75, 433: 2.50,
+    434: 1.50, 435: 3.50,
+    436: 2.25, 437: 2.75,
+    438: 1.25, 439: 4.00,
+    440: 1.75, 441: 3.25,
+    442: 2.75, 443: 2.50,
+    444: 2.25, 445: 2.75,
+    446: 1.50, 447: 3.75,
+    448: 2.75, 449: 2.25,
+    450: 2.50, 451: 2.50,
+    452: 2.50, 453: 2.75,
+    454: 1.25, 455: 3.75,
+    456: 3.00, 457: 2.00,
+    458: 0.25, 459: 4.50,
+    460: 3.50, 461: 1.75,
+    462: 3.50, 463: 1.75,
+    464: 3.50, 465: 1.50,
+    466: 1.00, 467: 4.00,
+    468: 2.00, 469: 3.00,
+    470: 2.75, 471: 2.25,
+    472: 1.25, 473: 3.75,
+    474: 3.00, 475: 2.00,
+    476: 2.00, 477: 3.00,
+    478: 2.25, 479: 3.00,
+    480: 2.50, 481: 2.75,
+    482: 2.75, 483: 2.25,
+    484: 2.75, 485: 2.50,
+    486: 3.00, 487: 2.25,
+    488: 1.50, 489: 3.50,
+    490: 3.75, 491: 1.00,
+    492: 1.75, 493: 3.25,
+    494: 0.75, 495: 4.50,
+    496: 3.25, 497: 1.75,
+    498: 2.00, 499: 3.00,
+    500: 2.25, 501: 3.00,
+    502: 1.00, 503: 4.00,
+    504: 2.50, 505: 2.50,
+    506: 2.50, 507: 2.75,
+    508: 4.00, 509: 1.00,
+    510: 1.75, 511: 3.25 # (data for the first iteration)
+}
+
+n = 9                   # Number of index bits
+N = 2 ** n
+d = len(data)
+
+full_data = {}
+for idx in range(N):
+    if idx in data:
+        num = int(round(data[idx] * 4))
+        # Positive numbers: sign bit 0 + 5-bit original code
+        if num >= 0:
+            bin_val = format(num, '05b')  # 5-bit original code
+            full_data[idx] = '0' + bin_val  # 6 bits：0+xxxxx
+        # Negative numbers: sign bit 1 + 5-bit two's complement
+        else:
+            num_abs = abs(num)
+            bin_abs = format(num_abs, '05b')
+            # One's complement
+            inv = ''.join(['1' if c == '0' else '0' for c in bin_abs])
+            # Two's complement = one's complement + 1
+            comp = format(int(inv, 2) + 1, '05b')
+            full_data[idx] = '1' + comp  # 6 bits: 1 + two's complement
+    else:
+        full_data[idx] = '100000'
+
+TRUE_MIN_IDX = 458
+TRUE_MIN_VAL = 0.25
+
+# ===================== Registers =====================
+reg_x = [0, 1, 2, 3, 4, 5, 6, 7, 8]
+reg_a = [9]
+reg_b = [10]
+reg_gamma_x = [11, 12, 13, 14, 15]
+reg_gamma_b = [16, 17, 18, 19, 20]
+reg_tmp = [21, 22, 23, 24, 25]
+reg_flag = 26
+# 总比特数计算
+total_qubits = 27
+
+
+# ===================== Quantum operator =====================
+def Ux(qc, data_dict):
+    n_idx = 9
+    n_val = 5  # Excluding the sign bit
+
+    for idx, val_bin in data_dict.items():
+        # idx is the index; val_bin is the encoded 6-bit binary string: 0xxxxx / 100000
+        idx_bin = format(idx, '09b')
+        x_bits = []
+        controls = []
+
+        # --------------------- Controlled index：reg_x [0, 1, 2, 3, 4, 5, 6, 7, 8] ---------------------
+        for i in range(n_idx):
+            x_qubit = reg_x[i]
+            if idx_bin[i] == '0':
+                qc.x(x_qubit)
+                x_bits.append(x_qubit)
+            controls.append(x_qubit)
+
+        # --------------------- Split the 6-bit binary: sign bit a + 5 value bits ---------------------
+        sign_bit = val_bin[0]
+        num_bits = val_bin[1:6]
+
+        # --------------------- 1. Load sign bit a into reg_a[0] ---------------------
+        if sign_bit == '1':
+            qc.mcx(controls, reg_a[0])
+
+        # --------------------- 2. Load the 5 value bits into reg_gamma_x [11~15] ---------------------
+        for bit in range(n_val):
+            if num_bits[bit] == '1':
+                qc.mcx(controls, reg_gamma_x[bit])
+
+        for q in x_bits:
+            qc.x(q)
+
+
+def V(qc, b_val_bin):
+    # b_val_bin: 6-bit binary string (sign bit + 5 value bits)
+    # 1. Load the sign bit into reg_b
+    sign_bit = b_val_bin[0]
+    if sign_bit == '1':
+        qc.x(reg_b[0])
+
+    # 2. Load the 5 value bits into reg_gamma_b
+    num_bits = b_val_bin[1:6]
+    for i in range(5):
+        if num_bits[i] == '1':
+            qc.x(reg_gamma_b[i])
+
+def Controlled_Q(qc):
+    for qubit in reg_gamma_x:
+        qc.mcx([reg_a[0], reg_b[0]], qubit, ctrl_state="00")
+    qc.mcx([reg_a[0], reg_b[0], reg_tmp[0]], reg_tmp[4], ctrl_state="100")
+    qc.mcx([reg_a[0], reg_b[0], reg_gamma_x[0], reg_gamma_b[0]], reg_tmp[0], ctrl_state="1100")
+    qc.mcx([reg_a[0], reg_b[0], reg_gamma_b[0]], reg_gamma_x[0], ctrl_state="100")
+    qc.mcx([reg_a[0], reg_b[0], reg_gamma_x[0], reg_tmp[1]], reg_tmp[0], ctrl_state="1100")
+    qc.mcx([reg_a[0], reg_b[0], reg_gamma_x[1], reg_gamma_b[1]], reg_tmp[1], ctrl_state="1100")
+    qc.mcx([reg_a[0], reg_b[0], reg_gamma_b[1]], reg_gamma_x[1], ctrl_state="100")
+    qc.mcx([reg_a[0], reg_b[0], reg_gamma_x[1], reg_tmp[2]], reg_tmp[1], ctrl_state="1100")
+    qc.mcx([reg_a[0], reg_b[0], reg_gamma_x[2], reg_gamma_b[2]], reg_tmp[2], ctrl_state="1100")
+    qc.mcx([reg_a[0], reg_b[0], reg_gamma_b[2]], reg_gamma_x[2], ctrl_state="100")
+    qc.mcx([reg_a[0], reg_b[0], reg_gamma_x[2], reg_tmp[3]], reg_tmp[2], ctrl_state="1100")
+    qc.mcx([reg_a[0], reg_b[0], reg_gamma_x[3], reg_gamma_b[3]], reg_tmp[3], ctrl_state="1100")
+    qc.mcx([reg_a[0], reg_b[0], reg_gamma_b[3]], reg_gamma_x[3], ctrl_state="100")
+    qc.mcx([reg_a[0], reg_b[0], reg_gamma_x[3], reg_gamma_x[4], reg_gamma_b[4]], reg_tmp[3], ctrl_state="11100")
+    qc.mcx([reg_a[0], reg_b[0], reg_gamma_x[2], reg_tmp[3]], reg_tmp[2], ctrl_state="1100")
+    qc.mcx([reg_a[0], reg_b[0], reg_gamma_x[1], reg_tmp[2]], reg_tmp[1], ctrl_state="1100")
+    qc.mcx([reg_a[0], reg_b[0], reg_gamma_x[0], reg_tmp[1]], reg_tmp[0], ctrl_state="1100")
+    qc.mcx([reg_a[0], reg_b[0], reg_tmp[0]], reg_tmp[4], ctrl_state="100")
+
+def Controlled_QDAG(qc):
+    qc.mcx([reg_a[0], reg_b[0], reg_tmp[0]], reg_tmp[4], ctrl_state="100")
+    qc.mcx([reg_a[0], reg_b[0], reg_gamma_x[0], reg_tmp[1]], reg_tmp[0], ctrl_state="1100")
+    qc.mcx([reg_a[0], reg_b[0], reg_gamma_x[1], reg_tmp[2]], reg_tmp[1], ctrl_state="1100")
+    qc.mcx([reg_a[0], reg_b[0], reg_gamma_x[2], reg_tmp[3]], reg_tmp[2], ctrl_state="1100")
+    qc.mcx([reg_a[0], reg_b[0], reg_gamma_x[3], reg_gamma_x[4], reg_gamma_b[4]], reg_tmp[3], ctrl_state="11100")
+    qc.mcx([reg_a[0], reg_b[0], reg_gamma_b[3]], reg_gamma_x[3], ctrl_state="100")
+    qc.mcx([reg_a[0], reg_b[0], reg_gamma_x[3], reg_gamma_b[3]], reg_tmp[3], ctrl_state="1100")
+    qc.mcx([reg_a[0], reg_b[0], reg_gamma_x[2], reg_tmp[3]], reg_tmp[2], ctrl_state="1100")
+    qc.mcx([reg_a[0], reg_b[0], reg_gamma_b[2]], reg_gamma_x[2], ctrl_state="100")
+    qc.mcx([reg_a[0], reg_b[0], reg_gamma_x[2], reg_gamma_b[2]], reg_tmp[2], ctrl_state="1100")
+    qc.mcx([reg_a[0], reg_b[0], reg_gamma_x[1], reg_tmp[2]], reg_tmp[1], ctrl_state="1100")
+    qc.mcx([reg_a[0], reg_b[0], reg_gamma_b[1]], reg_gamma_x[1], ctrl_state="100")
+    qc.mcx([reg_a[0], reg_b[0], reg_gamma_x[1], reg_gamma_b[1]], reg_tmp[1], ctrl_state="1100")
+    qc.mcx([reg_a[0], reg_b[0], reg_gamma_x[0], reg_tmp[1]], reg_tmp[0], ctrl_state="1100")
+    qc.mcx([reg_a[0], reg_b[0], reg_gamma_b[0]], reg_gamma_x[0], ctrl_state="100")
+    qc.mcx([reg_a[0], reg_b[0], reg_gamma_x[0], reg_gamma_b[0]], reg_tmp[0], ctrl_state="1100")
+    qc.mcx([reg_a[0], reg_b[0], reg_tmp[0]], reg_tmp[4], ctrl_state="100")
+    for qubit in reg_gamma_x:
+        qc.mcx([reg_a[0], reg_b[0]], qubit, ctrl_state="00")
+
+
+def diffusion(qc):
+    qc.h(reg_x)
+    qc.x(reg_x)
+    qc.h(reg_x[-1])
+    qc.mcx(reg_x[:-1], reg_x[-1])
+    qc.h(reg_x[-1])
+    qc.x(reg_x)
+    qc.h(reg_x)
+
+
+def grover_iteration(qc, b_val_bin, data_dict):
+    Ux(qc, data_dict)
+    V(qc, b_val_bin)
+    Controlled_Q(qc)
+
+    # Toffoli gate in the circuit: controlled by a=0, b=1, flip tmp[4]
+    qc.ccx(reg_a[0], reg_b[0], reg_tmp[4], ctrl_state="10")
+
+    # tmp[4] controls flag; flip flag when tmp[4] = 1
+    qc.cx(reg_tmp[4], reg_flag)
+
+    qc.ccx(reg_a[0], reg_b[0], reg_tmp[4], ctrl_state="10")
+
+    Controlled_QDAG(qc)
+    V(qc, b_val_bin)
+    Ux(qc, data_dict)
+    diffusion(qc)
+
+# ===================== Single Complete Quantum Minimum Positive Value Search =====================
+def run_one_quantum_min_search():
+    current_b_idx = random.randrange(N)
+    current_b_val = full_data[current_b_idx]  # h → b
+
+    T = 40 * math.sqrt(N)
+    T_prime = 0
+
+    lamda = 8/7
+    sqrtN = math.sqrt(N)
+
+    # ===================== Outer loop: update threshold b =====================
+    while T_prime < T:
+
+        t = 1
+        found = False
+
+        # ===================== QESA Inner Loop =====================
+        while T_prime < T:
+            upper = min(lamda ** (t-1), sqrtN)
+            k = random.randrange(math.ceil(upper))
+
+            T_prime += k
+
+            qc = QuantumCircuit(total_qubits, 9)
+            qc.h(reg_x)
+            qc.x(reg_flag)
+            qc.h(reg_flag)
+
+            # Perform k Grover iterations
+            for _ in range(k):
+                grover_iteration(qc, current_b_val, full_data)
+
+            qc.measure(reg_x, [0, 1, 2, 3, 4, 5, 6, 7, 8])
+            sim = AerSimulator()
+            res = sim.run(qc, shots=1, seed_simulator=aer_seed_rng.randrange(2 ** 32)).result()
+            counts = res.get_counts()
+
+            proc = {}
+            for kb, v in counts.items():
+                idx = int(kb[::-1], 2)
+                if 0 <= idx < N:
+                    proc[idx] = proc.get(idx, 0) + v
+            b_prime_idx = max(proc, key=proc.get)
+            b_prime_val = full_data[b_prime_idx]
+
+            # ===================== Two Types of Decision Rules =====================
+            condition = False
+            if current_b_val[0] == '1':
+                # Case 1: threshold b is negative → find numbers ≥ 0
+                condition = (b_prime_val[0] == '0')
+            else:
+                # Case 2: threshold b ≥ 0 → find numbers ≥ 0 and smaller than b
+                condition = (b_prime_val[0] == '0') and (b_prime_val < current_b_val)
+
+            # --------------------- Condition satisfied → update threshold b ---------------------
+            if condition:
+                current_b_idx = b_prime_idx
+                current_b_val = b_prime_val
+                found = True
+                break  # Exit QESA, reset t = 1 for the next round
+
+            # --------------------- Not found → expand the interval in QESA ---------------------
+            t += 1
+
+    return current_b_idx, current_b_val, T_prime
+
+
+# ===================== Run 100 experiments =====================
+NUM_RUNS = 100
+results = []
+correct = 0
+
+print(f"Running {NUM_RUNS} trials of quantum minimum positive value search...")
+
+for i in range(NUM_RUNS):
+    idx, val, grover_total = run_one_quantum_min_search()
+    print(f"Search {i + 1} ：returned index {idx}, total Grover iterations {grover_total}")
+    results.append(idx)
+    if idx == TRUE_MIN_IDX:
+        correct += 1
+    if (i + 1) % 1 == 0:
+        print(f"Completed {i + 1}/{NUM_RUNS} trials")
+
+accuracy = correct / NUM_RUNS * 100
+
+# ===================== Output results =====================
+print("\n======================================")
+print(f"True minimum positive index:{TRUE_MIN_IDX}, value:{TRUE_MIN_VAL}")
+print(f"Successfully found in {correct} out of {NUM_RUNS} trials")
+print(f"Accuracy：{accuracy:.2f}%")
+print("======================================")
+
+# ===================== Plot histogram =====================
+counter = Counter(results)
+indices = list(range(N))
+counts = [counter.get(i, 0) for i in indices]
+plt.figure(figsize=(10, 5))
+colors = ['red' if i == TRUE_MIN_IDX else 'skyblue' for i in indices]
+plt.bar(indices, counts, color=colors, edgecolor='black')
+plt.xlabel("Independent variable index")
+plt.ylabel("Counts")
+plt.xticks(indices)
+plt.grid(axis='y', alpha=0.3)
+plt.show()
