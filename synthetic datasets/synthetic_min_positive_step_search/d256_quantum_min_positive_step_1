@@ -496,8 +496,8 @@ def run_one_quantum_min_search():
     return current_b_idx, current_b_val, T_prime
 
 
-# ===================== Run 100 experiments =====================
-NUM_RUNS = 100
+# ===================== Run 50 experiments =====================
+NUM_RUNS = 50
 results = []
 correct = 0
 
